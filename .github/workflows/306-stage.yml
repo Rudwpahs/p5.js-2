@@ -1,0 +1,36 @@
+name: Publish 306 Visual Stage
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/306-stage.yml'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: 306-stage-pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Fetch current performance audio
+        shell: bash
+        run: |
+          if [ -f docs/performance.mp3 ]; then exit 0; fi
+          url="$(curl -fsSL --retry 2 --max-time 30 'https://intro.floot.app/_api/audio?id=c3d8b233-048c-44a2-b3d8-b1aa83a51b42-306-Hybrid-V110.mp3' | jq -er '.url')" || exit 1
+          curl -fsSL --retry 2 --max-time 90 "$url" -o docs/performance.mp3
+          test "$(wc -c < docs/performance.mp3)" -gt 1000000
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - uses: actions/deploy-pages@v4
+        id: deployment
