@@ -40,7 +40,7 @@ jobs:
           url="$(curl -fsSL --retry 2 --max-time 30 'https://intro.floot.app/_api/audio?id=edaf1646-8335-4210-b17f-3664045c5e42-306-Hybrid-V111.mp3' | jq -er '.url')"
           curl -fsSL --retry 2 --max-time 90 "$url" -o docs/performance.mp3
           test "$(wc -c < docs/performance.mp3)" -eq 7057196
-          ffprobe -v error -show_entries format=duration -of csv=p=0 docs/performance.mp3 | awk '{if ($1<219.9 || $1>221.1) exit 1}'
+          echo '762cd1a2c6a6d7c9fba426dfbb3be9f51c993e986d77b11898189fd487bad0ca  docs/performance.mp3' | sha256sum -c -
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
