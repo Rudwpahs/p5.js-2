@@ -22,13 +22,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Fetch current performance audio
+      - name: Verify stage HTML and cue timeline
+        run: |
+          node - <<'NODE'
+          const fs = require('fs'), vm = require('vm'), assert = require('assert');
+          const h = fs.readFileSync('docs/index.html','utf8');
+          const data = JSON.parse(h.match(/<script id="cue-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+          assert(data.length === 93);
+          assert(data.every((c,i)=>Number.isFinite(c.start)&&c.start>=0&&c.end>c.start&&c.end<=220.467&&(!i||c.start>=data[i-1].start)));
+          assert(data.some(c=>Math.abs(c.start-103.7955)<.002)&&data.some(c=>Math.abs(c.start-151.7955)<.002));
+          new vm.Script(h.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
+          console.log('PASS: 93 cues, ordered timestamps, both splice entrances and JavaScript syntax');
+          NODE
+      - name: Fetch V111 shortened performance audio
         shell: bash
         run: |
-          if [ -f docs/performance.mp3 ]; then exit 0; fi
-          url="$(curl -fsSL --retry 2 --max-time 30 'https://intro.floot.app/_api/audio?id=c3d8b233-048c-44a2-b3d8-b1aa83a51b42-306-Hybrid-V110.mp3' | jq -er '.url')" || exit 1
+          url="$(curl -fsSL --retry 2 --max-time 30 'https://intro.floot.app/_api/audio?id=edaf1646-8335-4210-b17f-3664045c5e42-306-Hybrid-V111.mp3' | jq -er '.url')"
           curl -fsSL --retry 2 --max-time 90 "$url" -o docs/performance.mp3
-          test "$(wc -c < docs/performance.mp3)" -gt 1000000
+          test "$(wc -c < docs/performance.mp3)" -eq 7057196
+          ffprobe -v error -show_entries format=duration -of csv=p=0 docs/performance.mp3 | awk '{if ($1<219.9 || $1>221.1) exit 1}'
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
