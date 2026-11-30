@@ -28,19 +28,20 @@ jobs:
           const fs = require('fs'), vm = require('vm'), assert = require('assert');
           const h = fs.readFileSync('docs/index.html','utf8');
           const data = JSON.parse(h.match(/<script id="cue-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
-          assert(data.length === 93);
-          assert(data.every((c,i)=>Number.isFinite(c.start)&&c.start>=0&&c.end>c.start&&c.end<=220.467&&(!i||c.start>=data[i-1].start)));
-          assert(data.some(c=>Math.abs(c.start-103.7955)<.002)&&data.some(c=>Math.abs(c.start-151.7955)<.002));
+          assert(data.length === 115);
+          assert(data.every((c,i)=>Number.isFinite(c.start)&&c.start>=0&&c.end>c.start&&c.end<=268.467&&(!i||c.start>=data[i-1].start)));
+          assert(data.some(c=>c.text==="모든 준비 다 끝났어")&&data.some(c=>c.text==="어떤 느낌일까")&&data.some(c=>c.text==="드디어 출발한다"));
+          assert(!data.some(c=>c.text==="Yes fly"||c.text==="나 좋아요")&&!h.includes("FLY HIGH"));
           new vm.Script(h.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
-          console.log('PASS: 93 cues, ordered timestamps, both splice entrances and JavaScript syntax');
+          console.log('PASS: 115 cues, exact requested rap omitted, restored verses, no FLY HIGH, syntax');
           NODE
-      - name: Fetch V111 shortened performance audio
+      - name: Fetch V112 shortened performance audio
         shell: bash
         run: |
-          url="$(curl -fsSL --retry 2 --max-time 30 'https://intro.floot.app/_api/audio?id=edaf1646-8335-4210-b17f-3664045c5e42-306-Hybrid-V111.mp3' | jq -er '.url')"
+          url="$(curl -fsSL --retry 2 --max-time 30 'https://intro.floot.app/_api/audio?id=8dffc5cd-1e10-4f8e-b628-c21c9fd752e8-306-Hybrid-V112.mp3' | jq -er '.url')"
           curl -fsSL --retry 2 --max-time 90 "$url" -o docs/performance.mp3
-          test "$(wc -c < docs/performance.mp3)" -eq 7057196
-          echo '762cd1a2c6a6d7c9fba426dfbb3be9f51c993e986d77b11898189fd487bad0ca  docs/performance.mp3' | sha256sum -c -
+          test "$(wc -c < docs/performance.mp3)" -eq 8593196
+          echo 'c86624ba83e9887aba6760a07047ff1a163d9e3475f3ce46f68afc8e0c528716  docs/performance.mp3' | sha256sum -c -
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
