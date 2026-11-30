@@ -29,22 +29,60 @@ jobs:
           const h = fs.readFileSync('docs/index.html','utf8');
           const data = JSON.parse(h.match(/<script id="cue-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
           assert(data.length === 115);
-          assert(Math.abs(data[0].start-37.76)<.001&&Math.abs(data.find(c=>c.song===1).start-106.561)<.001);
-          assert(h.includes('data-jump="31"')&&h.includes('data-jump="103"'));
-          assert(h.includes('01 / TIKI')&&h.includes('02 / CATCH')&&h.includes('data-jump="10.12"'));
+          assert(Math.abs(data[0].start-42.76)<.001&&Math.abs(data.find(c=>c.song===1).start-111.561)<.001);
+          assert(h.includes('data-jump="36"')&&h.includes('data-jump="108"'));
+          assert(h.includes('01 / TIKI')&&h.includes('02 / CATCH')&&h.includes('data-jump="10.62"'));
           assert(data.every((c,i)=>Number.isFinite(c.start)&&c.start>=0&&c.end>c.start&&c.end<=299.467&&(!i||c.start>=data[i-1].start)));
           assert(data.some(c=>c.text==="모든 준비 다 끝났어")&&data.some(c=>c.text==="어떤 느낌일까")&&data.some(c=>c.text==="드디어 출발한다"));
           assert(!data.some(c=>c.text==="Yes fly"||c.text==="나 좋아요")&&!h.includes("FLY HIGH"));
           new vm.Script(h.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
           console.log('PASS: 115 cues, exact requested rap omitted, restored verses, no FLY HIGH, syntax');
           NODE
-      - name: Fetch V114 shortened performance audio
+      - name: Fetch verified V114 master
         shell: bash
         run: |
           url="$(curl -fsSL --retry 2 --max-time 30 'https://intro.floot.app/_api/audio?id=8fedb173-fd5e-44b8-b814-db15db94e63e-306-Hybrid-V114.mp3' | jq -er '.url')"
-          curl -fsSL --retry 2 --max-time 90 "$url" -o docs/performance.mp3
-          test "$(wc -c < docs/performance.mp3)" -eq 9584684
-          echo '62a1af1fa29a9eddd0d25acb2a6e1da536b69eda5e9813336a7dab1a30fb75de  docs/performance.mp3' | sha256sum -c -
+          curl -fsSL --retry 2 --max-time 90 "$url" -o /tmp/v114.mp3
+          echo '62a1af1fa29a9eddd0d25acb2a6e1da536b69eda5e9813336a7dab1a30fb75de  /tmp/v114.mp3' | sha256sum -c -
+      - name: Install audio tools
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+      - name: Build V115 with exact formation pauses and 5-second end trim
+        shell: bash
+        run: |
+          ffmpeg -hide_banner -loglevel error -i /tmp/v114.mp3 -f f32le -ac 2 -ar 48000 /tmp/v114.raw
+          python3 - <<'PY'
+          from array import array
+          import math
+          sr=48000
+          a=array('f')
+          with open('/tmp/v114.raw','rb') as f:
+              a.frombytes(f.read())
+          assert len(a)==14374413*2
+          i,j=485760*2,1488000*2
+          x,y,z=a[:i],a[i:j],a[j:len(a)-480000]
+          def fade(seg,seconds,out=True):
+              n=round(sr*seconds)
+              start=len(seg)-2*n if out else 0
+              for k in range(n):
+                  v=math.sin((1-k/(n-1) if out else k/(n-1))*math.pi/2)**2
+                  seg[start+2*k]*=v
+                  seg[start+2*k+1]*=v
+          fade(x,.045);fade(y,.015,False);fade(y,.095);fade(z,.015,False);fade(z,.55)
+          b=x+array('f',[0])*48000+y+array('f',[0])*432000+z
+          assert len(b)==len(a)
+          assert not any(b[i:i+48000])
+          assert not any(b[3024000:3456000])
+          assert b[3456000+1440:len(b)-52800]==a[j+1440:len(a)-480000-52800]
+          with open('/tmp/v115.raw','wb') as f:b.tofile(f)
+          print('PASS: exactly 0.5s and 4.5s pauses; exactly 5s trim; 14,374,413 frames')
+          PY
+          ffmpeg -hide_banner -loglevel error -f f32le -ar 48000 -ac 2 -i /tmp/v115.raw -c:a libmp3lame -b:a 320k docs/performance.mp3
+          ffmpeg -hide_banner -loglevel error -i docs/performance.mp3 -f f32le -ac 2 -ar 48000 /tmp/v115-check.raw
+          test "$(wc -c </tmp/v115-check.raw)" -eq 114995304
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
