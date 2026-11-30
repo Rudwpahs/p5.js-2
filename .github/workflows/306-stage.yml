@@ -31,19 +31,20 @@ jobs:
           assert(data.length === 115);
           assert(Math.abs(data[0].start-37.76)<.001&&Math.abs(data.find(c=>c.song===1).start-106.561)<.001);
           assert(h.includes('data-jump="31"')&&h.includes('data-jump="103"'));
+          assert(h.includes('01 / TIKI')&&h.includes('02 / CATCH')&&h.includes('data-jump="10.12"'));
           assert(data.every((c,i)=>Number.isFinite(c.start)&&c.start>=0&&c.end>c.start&&c.end<=299.467&&(!i||c.start>=data[i-1].start)));
           assert(data.some(c=>c.text==="모든 준비 다 끝났어")&&data.some(c=>c.text==="어떤 느낌일까")&&data.some(c=>c.text==="드디어 출발한다"));
           assert(!data.some(c=>c.text==="Yes fly"||c.text==="나 좋아요")&&!h.includes("FLY HIGH"));
           new vm.Script(h.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
           console.log('PASS: 115 cues, exact requested rap omitted, restored verses, no FLY HIGH, syntax');
           NODE
-      - name: Fetch V113 shortened performance audio
+      - name: Fetch V114 shortened performance audio
         shell: bash
         run: |
-          url="$(curl -fsSL --retry 2 --max-time 30 'https://intro.floot.app/_api/audio?id=d2e96c5f-5798-4a75-ae1b-4db4fde526b7-306-Hybrid-V113.mp3' | jq -er '.url')"
+          url="$(curl -fsSL --retry 2 --max-time 30 'https://intro.floot.app/_api/audio?id=8fedb173-fd5e-44b8-b814-db15db94e63e-306-Hybrid-V114.mp3' | jq -er '.url')"
           curl -fsSL --retry 2 --max-time 90 "$url" -o docs/performance.mp3
           test "$(wc -c < docs/performance.mp3)" -eq 9584684
-          echo '4125c79a2866a750f03d19620273115c57fd9fb6357fb83e0117be2da3320672  docs/performance.mp3' | sha256sum -c -
+          echo '62a1af1fa29a9eddd0d25acb2a6e1da536b69eda5e9813336a7dab1a30fb75de  docs/performance.mp3' | sha256sum -c -
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
