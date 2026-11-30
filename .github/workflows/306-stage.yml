@@ -30,6 +30,14 @@ jobs:
           const h = fs.readFileSync('docs/index.html','utf8');
           const data = JSON.parse(h.match(/<script id="cue-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
           assert(data.length === 115);
+          const expectedPart=n=>n>=36&&n<=39?'unassigned':(n>=50&&n<=63||n>=83&&n<=90)?'male':(n>=64&&n<=77||n>=91&&n<=104)?'female':'all';
+          assert(data.every((q,i)=>q.part===expectedPart(i+1)));
+          const alt=fs.readFileSync('stage/index-v124.html','utf8');
+          assert.deepStrictEqual(JSON.parse(alt.match(/<script id="cue-data" type="application\/json">([\s\S]*?)<\/script>/)[1]),data);
+          for(const page of [h,alt]){
+            new vm.Script(page.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
+            assert(page.includes('id="partLabel"')&&page.includes('showPart(q)')&&page.includes('showPart(null)')&&page.includes('showNext('));
+          }
           assert(Math.abs(data[0].start-42.292)<.001&&Math.abs(data[35].start-111.452)<.001&&Math.abs(data[82].start-219.912)<.001);
           assert(h.includes('data-jump="36"')&&h.includes('data-jump="108"'));
           assert(h.includes('01 / TIKI')&&h.includes('02 / CATCH')&&h.includes('data-jump="10.62"'));
