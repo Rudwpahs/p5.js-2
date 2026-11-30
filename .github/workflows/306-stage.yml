@@ -29,14 +29,20 @@ jobs:
           const h = fs.readFileSync('docs/index.html','utf8');
           const data = JSON.parse(h.match(/<script id="cue-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
           assert(data.length === 115);
-          assert(Math.abs(data[0].start-42.76)<.001&&Math.abs(data.find(c=>c.song===1).start-111.561)<.001);
+          assert(Math.abs(data[0].start-42.292)<.001&&Math.abs(data[35].start-111.452)<.001&&Math.abs(data[82].start-219.912)<.001);
           assert(h.includes('data-jump="36"')&&h.includes('data-jump="108"'));
           assert(h.includes('01 / TIKI')&&h.includes('02 / CATCH')&&h.includes('data-jump="10.62"'));
-          assert(data.every((c,i)=>Number.isFinite(c.start)&&c.start>=0&&c.end>c.start&&c.end<=299.467&&(!i||c.start>=data[i-1].start)));
+          assert(data.every((c,i)=>Number.isFinite(c.start)&&c.start>=0&&c.end>c.start&&c.end<=299.467&&(!i||c.start>=data[i-1].end)));
           assert(data.some(c=>c.text==="모든 준비 다 끝났어")&&data.some(c=>c.text==="어떤 느낌일까")&&data.some(c=>c.text==="드디어 출발한다"));
           assert(!data.some(c=>c.text==="Yes fly"||c.text==="나 좋아요")&&!h.includes("FLY HIGH"));
           new vm.Script(h.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
-          console.log('PASS: 115 cues, exact requested rap omitted, restored verses, no FLY HIGH, syntax');
+          const select = vm.runInNewContext('('+h.match(/function chooseCue\(t,ranges\)[^\n]+/)[0]+')');
+          assert(select(1.6,[[1,2],[2,3]])===0);
+          assert(select(2,[[1,2],[2,3]])===1);
+          assert(select(0.6,[[1,2],[2,3]])===0);
+          assert(select(0.1,[[1,2],[2,3]])===-1);
+          assert(h.includes('306-v115-sync-r2'));
+          console.log('PASS: 115 retimed cues, nonoverlap, active cue priority, new sync storage, excluded rap, syntax');
           NODE
       - name: Fetch verified V114 master
         shell: bash
