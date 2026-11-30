@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'stage/**'
       - '.github/workflows/306-stage.yml'
 permissions:
   contents: read
@@ -45,6 +46,7 @@ jobs:
           console.log('PASS: 115 retimed cues, nonoverlap, active cue priority, new sync storage, excluded rap, syntax');
           NODE
       - name: Fetch verified V114 master
+        if: ${{ hashFiles('docs/306_Stage_Mix_Vol2_V124.mp3') == '' }}
         shell: bash
         run: |
           url="$(curl -fsSL --retry 2 --max-time 30 'https://intro.floot.app/_api/audio?id=8fedb173-fd5e-44b8-b814-db15db94e63e-306-Hybrid-V114.mp3' | jq -er '.url')"
@@ -57,6 +59,7 @@ jobs:
             sudo apt-get install -y -qq ffmpeg
           fi
       - name: Build V115 with exact formation pauses and 5-second end trim
+        if: ${{ hashFiles('docs/306_Stage_Mix_Vol2_V124.mp3') == '' }}
         shell: bash
         run: |
           ffmpeg -hide_banner -loglevel error -i /tmp/v114.mp3 -f f32le -ac 2 -ar 48000 /tmp/v114.raw
@@ -101,6 +104,29 @@ jobs:
               assert rms < 0.0001,(start,end,rms)
               print("PASS: decoded silence",start,end,"RMS",rms)
           PY
+      - name: Verify exact V124 master and activate Vol.2
+        if: ${{ hashFiles('docs/306_Stage_Mix_Vol2_V124.mp3') != '' }}
+        shell: bash
+        run: |
+          echo '500972bb1a00e6526acd3222fd331a573214bf0269305c342465e29d8d0783ac  docs/306_Stage_Mix_Vol2_V124.mp3' | sha256sum -c -
+          ffmpeg -hide_banner -loglevel error -i docs/306_Stage_Mix_Vol2_V124.mp3 -f s16le -ac 2 -ar 48000 /tmp/v124-check.raw
+          test "$(wc -c </tmp/v124-check.raw)" -eq 57600000
+          if test -f docs/306_Performance_V123.mp3; then
+            echo '2bda2fcc6136c7eaef0c9ea9ebec9f60394ee48d89bf2cb3f31b29010b100963  docs/306_Performance_V123.mp3' | sha256sum -c -
+          fi
+          node - <<'NODE'
+          const fs=require('fs'), vm=require('vm'), assert=require('assert');
+          const before=fs.readFileSync('docs/index.html','utf8');
+          let next=fs.readFileSync('stage/index-v124.html','utf8');
+          const extract=h=>h.match(/<script id="cue-data" type="application\/json">([\s\S]*?)<\/script>/)[1];
+          assert.strictEqual(extract(next),extract(before));
+          assert(next.includes('DURATION=300.000')&&next.includes('data-jump="13.02"')&&next.includes('data-jump="36"')&&next.includes('data-jump="108"'));
+          assert(next.includes('draw();setSource("./306_Stage_Mix_Vol2_V124.mp3");'));
+          if(fs.existsSync('docs/306_Performance_V123.mp3')) next=next.replace('<!-- VOL1_LINK -->',' <a href="./306_Performance_V123.mp3" download="306-Vol1-V123.mp3">Vol.1 다운로드</a>');
+          new vm.Script(next.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
+          fs.writeFileSync('docs/index.html',next);
+          console.log('PASS: exact V124 SHA256, 300 s decoded, unchanged 115 cues, stage syntax');
+          NODE
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
