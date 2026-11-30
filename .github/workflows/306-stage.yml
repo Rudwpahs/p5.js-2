@@ -38,7 +38,9 @@ jobs:
             new vm.Script(page.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
             assert(page.includes('id="partLabel"')&&page.includes('showPart(q)')&&page.includes('showPart(null)')&&page.includes('showNext('));
           }
-          assert(Math.abs(data[0].start-42.292)<.001&&Math.abs(data[35].start-111.452)<.001&&Math.abs(data[82].start-219.912)<.001);
+          assert(Math.abs(data[0].start-42.257)<.001&&Math.abs(data[35].start-111.447)<.001&&Math.abs(data[82].start-219.907)<.001);
+          assert(new Set(data.map(q=>q.phrase)).size===60);
+          assert(data.every((q,i)=>Number.isInteger(q.phrase)&&q.phrase<=i+1&&(!i||q.phrase!==data[i-1].phrase||q.part===data[i-1].part)));
           assert(h.includes('data-jump="36"')&&h.includes('data-jump="108"'));
           assert(h.includes('01 / TIKI')&&h.includes('02 / CATCH')&&h.includes('data-jump="13.02"'));
           assert(data.every((c,i)=>Number.isFinite(c.start)&&c.start>=0&&c.end>c.start&&c.end<=300.000&&(!i||c.start>=data[i-1].end)));
@@ -48,9 +50,9 @@ jobs:
           const select = vm.runInNewContext('('+h.match(/function chooseCue\(t,ranges\)[^\n]+/)[0]+')');
           assert(select(1.6,[[1,2],[2,3]])===0);
           assert(select(2,[[1,2],[2,3]])===1);
-          assert(select(0.6,[[1,2],[2,3]])===0);
+          assert(select(0.6,[[1,2],[2,3]])===-1);
           assert(select(0.1,[[1,2],[2,3]])===-1);
-          assert(h.includes('306-v115-sync-r2'));
+          assert(h.includes('306-v124-sync-r3'));
           console.log('PASS: 115 retimed cues, nonoverlap, active cue priority, new sync storage, excluded rap, syntax');
           NODE
       - name: Install audio tools
