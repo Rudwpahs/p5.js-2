@@ -83,6 +83,18 @@ jobs:
           ffmpeg -hide_banner -loglevel error -f f32le -ar 48000 -ac 2 -i /tmp/v115.raw -c:a libmp3lame -b:a 320k docs/performance.mp3
           ffmpeg -hide_banner -loglevel error -i docs/performance.mp3 -f f32le -ac 2 -ar 48000 /tmp/v115-check.raw
           test "$(wc -c </tmp/v115-check.raw)" -eq 114995304
+          cp docs/performance.mp3 docs/performance-v115.mp3
+          python3 - <<'PY'
+          from array import array
+          import math
+          a=array("f")
+          with open("/tmp/v115-check.raw","rb") as f:a.frombytes(f.read())
+          for start,end in [(10.17,10.57),(31.55,35.95)]:
+              b=a[round(start*96000):round(end*96000)]
+              rms=math.sqrt(sum(x*x for x in b)/len(b))
+              assert rms < 0.0001,(start,end,rms)
+              print("PASS: decoded silence",start,end,"RMS",rms)
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
