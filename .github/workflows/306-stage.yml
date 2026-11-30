@@ -29,19 +29,21 @@ jobs:
           const h = fs.readFileSync('docs/index.html','utf8');
           const data = JSON.parse(h.match(/<script id="cue-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
           assert(data.length === 115);
-          assert(data.every((c,i)=>Number.isFinite(c.start)&&c.start>=0&&c.end>c.start&&c.end<=268.467&&(!i||c.start>=data[i-1].start)));
+          assert(Math.abs(data[0].start-37.76)<.001&&Math.abs(data.find(c=>c.song===1).start-106.561)<.001);
+          assert(h.includes('data-jump="31"')&&h.includes('data-jump="103"'));
+          assert(data.every((c,i)=>Number.isFinite(c.start)&&c.start>=0&&c.end>c.start&&c.end<=299.467&&(!i||c.start>=data[i-1].start)));
           assert(data.some(c=>c.text==="모든 준비 다 끝났어")&&data.some(c=>c.text==="어떤 느낌일까")&&data.some(c=>c.text==="드디어 출발한다"));
           assert(!data.some(c=>c.text==="Yes fly"||c.text==="나 좋아요")&&!h.includes("FLY HIGH"));
           new vm.Script(h.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
           console.log('PASS: 115 cues, exact requested rap omitted, restored verses, no FLY HIGH, syntax');
           NODE
-      - name: Fetch V112 shortened performance audio
+      - name: Fetch V113 shortened performance audio
         shell: bash
         run: |
-          url="$(curl -fsSL --retry 2 --max-time 30 'https://intro.floot.app/_api/audio?id=8dffc5cd-1e10-4f8e-b628-c21c9fd752e8-306-Hybrid-V112.mp3' | jq -er '.url')"
+          url="$(curl -fsSL --retry 2 --max-time 30 'https://intro.floot.app/_api/audio?id=d2e96c5f-5798-4a75-ae1b-4db4fde526b7-306-Hybrid-V113.mp3' | jq -er '.url')"
           curl -fsSL --retry 2 --max-time 90 "$url" -o docs/performance.mp3
-          test "$(wc -c < docs/performance.mp3)" -eq 8593196
-          echo 'c86624ba83e9887aba6760a07047ff1a163d9e3475f3ce46f68afc8e0c528716  docs/performance.mp3' | sha256sum -c -
+          test "$(wc -c < docs/performance.mp3)" -eq 9584684
+          echo '4125c79a2866a750f03d19620273115c57fd9fb6357fb83e0117be2da3320672  docs/performance.mp3' | sha256sum -c -
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
