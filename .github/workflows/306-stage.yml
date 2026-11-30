@@ -53,67 +53,29 @@ jobs:
           assert(h.includes('306-v115-sync-r2'));
           console.log('PASS: 115 retimed cues, nonoverlap, active cue priority, new sync storage, excluded rap, syntax');
           NODE
-      - name: Fetch verified V114 master
-        if: ${{ hashFiles('docs/306_Stage_Mix_Vol2_V124.mp3') == '' }}
-        shell: bash
-        run: |
-          url="$(curl -fsSL --retry 2 --max-time 30 'https://intro.floot.app/_api/audio?id=8fedb173-fd5e-44b8-b814-db15db94e63e-306-Hybrid-V114.mp3' | jq -er '.url')"
-          curl -fsSL --retry 2 --max-time 90 "$url" -o /tmp/v114.mp3
-          echo '62a1af1fa29a9eddd0d25acb2a6e1da536b69eda5e9813336a7dab1a30fb75de  /tmp/v114.mp3' | sha256sum -c -
       - name: Install audio tools
         run: |
           if ! command -v ffmpeg >/dev/null; then
             sudo apt-get update -qq
             sudo apt-get install -y -qq ffmpeg
           fi
-      - name: Build V115 with exact formation pauses and 5-second end trim
-        if: ${{ hashFiles('docs/306_Stage_Mix_Vol2_V124.mp3') == '' }}
+      - name: Fetch final Vol.1 and Vol.2 masters
         shell: bash
         run: |
-          ffmpeg -hide_banner -loglevel error -i /tmp/v114.mp3 -f f32le -ac 2 -ar 48000 /tmp/v114.raw
-          python3 - <<'PY'
-          from array import array
-          import math
-          sr=48000
-          a=array('f')
-          with open('/tmp/v114.raw','rb') as f:
-              a.frombytes(f.read())
-          assert len(a)==14374413*2
-          i,j=485760*2,1488000*2
-          x,y,z=a[:i],a[i:j],a[j:len(a)-480000]
-          def fade(seg,seconds,out=True):
-              n=round(sr*seconds)
-              start=len(seg)-2*n if out else 0
-              for k in range(n):
-                  v=math.sin((1-k/(n-1) if out else k/(n-1))*math.pi/2)**2
-                  seg[start+2*k]*=v
-                  seg[start+2*k+1]*=v
-          fade(x,.045);fade(y,.015,False);fade(y,.095);fade(z,.015,False);fade(z,.55)
-          b=x+array('f',[0])*48000+y+array('f',[0])*432000+z
-          assert len(b)==len(a)
-          assert not any(b[i:i+48000])
-          assert not any(b[3024000:3456000])
-          assert b[3456000+1440:len(b)-52800]==a[j+1440:len(a)-480000-52800]
-          with open('/tmp/v115.raw','wb') as f:b.tofile(f)
-          print('PASS: exactly 0.5s and 4.5s pauses; exactly 5s trim; 14,374,413 frames')
-          PY
-          ffmpeg -hide_banner -loglevel error -f f32le -ar 48000 -ac 2 -i /tmp/v115.raw -c:a libmp3lame -b:a 320k docs/performance.mp3
-          ffmpeg -hide_banner -loglevel error -i docs/performance.mp3 -f f32le -ac 2 -ar 48000 /tmp/v115-check.raw
-          test "$(wc -c </tmp/v115-check.raw)" -eq 114995304
-          cp docs/performance.mp3 docs/performance-v115.mp3
-          python3 - <<'PY'
-          from array import array
-          import math
-          a=array("f")
-          with open("/tmp/v115-check.raw","rb") as f:a.frombytes(f.read())
-          for start,end in [(10.17,10.57),(31.55,35.95)]:
-              b=a[round(start*96000):round(end*96000)]
-              rms=math.sqrt(sum(x*x for x in b)/len(b))
-              assert rms < 0.0001,(start,end,rms)
-              print("PASS: decoded silence",start,end,"RMS",rms)
-          PY
+          set -euo pipefail
+          fetch_master() {
+            local id="$1" path="$2" url
+            url="$(curl -fsSL --retry 12 --retry-all-errors --retry-delay 10 --max-time 20 "https://intro.floot.app/_api/audio?id=$id" | jq -er '.url')"
+            curl -fsSL --retry 2 --max-time 90 "$url" -o "$path"
+          }
+          fetch_master e2b9e9a4-9f9d-4d3d-8adb-8b5ca8cf3fff-306-Stage-Vol1-V123.mp3 docs/306_Performance_V123.mp3
+          fetch_master 07d5c805-6efe-44da-9aba-aa02ddad754a-306-Stage-Vol2-V124.mp3 docs/306_Stage_Mix_Vol2_V124.mp3
+          echo '2bda2fcc6136c7eaef0c9ea9ebec9f60394ee48d89bf2cb3f31b29010b100963  docs/306_Performance_V123.mp3' | sha256sum -c -
+          echo '500972bb1a00e6526acd3222fd331a573214bf0269305c342465e29d8d0783ac  docs/306_Stage_Mix_Vol2_V124.mp3' | sha256sum -c -
+          ffmpeg -hide_banner -loglevel error -i docs/306_Performance_V123.mp3 -f s16le -ac 2 -ar 48000 /tmp/v123-check.raw
+          test "$(wc -c </tmp/v123-check.raw)" -eq 57600000
+          rm -f docs/performance.mp3 docs/performance-v115.mp3
       - name: Verify exact V124 master and activate Vol.2
-        if: ${{ hashFiles('docs/306_Stage_Mix_Vol2_V124.mp3') != '' }}
         shell: bash
         run: |
           echo '500972bb1a00e6526acd3222fd331a573214bf0269305c342465e29d8d0783ac  docs/306_Stage_Mix_Vol2_V124.mp3' | sha256sum -c -
