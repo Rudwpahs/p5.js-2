@@ -40,8 +40,8 @@ jobs:
           }
           assert(Math.abs(data[0].start-42.292)<.001&&Math.abs(data[35].start-111.452)<.001&&Math.abs(data[82].start-219.912)<.001);
           assert(h.includes('data-jump="36"')&&h.includes('data-jump="108"'));
-          assert(h.includes('01 / TIKI')&&h.includes('02 / CATCH')&&h.includes('data-jump="10.62"'));
-          assert(data.every((c,i)=>Number.isFinite(c.start)&&c.start>=0&&c.end>c.start&&c.end<=299.467&&(!i||c.start>=data[i-1].end)));
+          assert(h.includes('01 / TIKI')&&h.includes('02 / CATCH')&&h.includes('data-jump="13.02"'));
+          assert(data.every((c,i)=>Number.isFinite(c.start)&&c.start>=0&&c.end>c.start&&c.end<=300.000&&(!i||c.start>=data[i-1].end)));
           assert(data.some(c=>c.text==="모든 준비 다 끝났어")&&data.some(c=>c.text==="어떤 느낌일까")&&data.some(c=>c.text==="드디어 출발한다"));
           assert(!data.some(c=>c.text==="Yes fly"||c.text==="나 좋아요")&&!h.includes("FLY HIGH"));
           new vm.Script(h.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
@@ -91,7 +91,7 @@ jobs:
           const extract=h=>h.match(/<script id="cue-data" type="application\/json">([\s\S]*?)<\/script>/)[1];
           assert.strictEqual(extract(next),extract(before));
           assert(next.includes('DURATION=300.000')&&next.includes('data-jump="13.02"')&&next.includes('data-jump="36"')&&next.includes('data-jump="108"'));
-          assert(next.includes('draw();setSource("./306_Stage_Mix_Vol2_V124.mp3");'));
+          assert(next.includes('draw();selectMix("v124");')&&next.includes('id="mixSelect"')&&next.includes('./306_Performance_V123.mp3')&&next.includes('./306_Stage_Mix_Vol2_V124.mp3'));
           if(fs.existsSync('docs/306_Performance_V123.mp3')) next=next.replace('<!-- VOL1_LINK -->',' <a href="./306_Performance_V123.mp3" download="306-Vol1-V123.mp3">Vol.1 다운로드</a>');
           new vm.Script(next.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
           fs.writeFileSync('docs/index.html',next);
