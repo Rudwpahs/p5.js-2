@@ -99,23 +99,23 @@ jobs:
           fs.writeFileSync('docs/index.html',next);
           console.log('PASS: exact V126 SHA256, 300 s decoded, unchanged 115 cues, stage syntax');
           NODE
-      - name: Fetch V131/V132 rehearsal preview
+      - name: Fetch V133/V134 rehearsal preview
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 --max-time 90 https://intro.floot.app/_cdn/static/306-Stage-Vol1-V131.mp3 -o docs/306_Performance_V131.mp3
-          curl -fsSL --retry 3 --max-time 90 https://intro.floot.app/_cdn/static/306-Stage-Vol2-V132.mp3 -o docs/306_Stage_Mix_Vol2_V132.mp3
-          echo '85727b3a03ee9547c7b4a13202cbd66db3b5ae3c1372bbc8bba34a0fb42888ac  docs/306_Performance_V131.mp3' | sha256sum -c -
-          echo 'e891ea21da80980737042bb87e32202a031e4032b0e7245a6cc40bb2c53f4769  docs/306_Stage_Mix_Vol2_V132.mp3' | sha256sum -c -
-          for f in docs/306_Performance_V131.mp3 docs/306_Stage_Mix_Vol2_V132.mp3; do
-            ffmpeg -hide_banner -loglevel error -i "$f" -f s16le -ac 2 -ar 48000 - | wc -c | grep -qx 57408188
+          curl -fsSL --retry 3 --max-time 90 https://intro.floot.app/_cdn/static/306-Stage-Vol1-V133.mp3 -o docs/306_Performance_V133.mp3
+          curl -fsSL --retry 3 --max-time 90 https://intro.floot.app/_cdn/static/306-Stage-Vol2-V134.mp3 -o docs/306_Stage_Mix_Vol2_V134.mp3
+          echo '6a0455512f99f1e0f03163830049689cee601d595fed69d918cd294cd189f1a3  docs/306_Performance_V133.mp3' | sha256sum -c -
+          echo '378f01ccdfcf906482e254b1c051bcebee650f2dad6380a0bacaba7df9c9b5fc  docs/306_Stage_Mix_Vol2_V134.mp3' | sha256sum -c -
+          for f in docs/306_Performance_V133.mp3 docs/306_Stage_Mix_Vol2_V134.mp3; do
+            ffmpeg -hide_banner -loglevel error -i "$f" -f s16le -ac 2 -ar 48000 - | wc -c | grep -qx 56502600
           done
           node - <<'NODE'
           const fs=require('fs'),vm=require('vm'),assert=require('assert');
-          const h=fs.readFileSync('docs/preview-v132.html','utf8');
+          const h=fs.readFileSync('docs/preview-v134.html','utf8');
           const data=JSON.parse(h.match(/<script id="cue-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
           assert(data.length===116);
-          assert(data.every((q,i)=>q.end>q.start&&q.end<=299.001&&(!i||q.start>=data[i-1].end)));
+          assert(data.every((q,i)=>q.end>q.start&&q.end<=294.284&&(!i||q.start>=data[i-1].end)));
           assert(data.some(q=>q.phrase===116&&Math.abs(q.start-197.659)<.002));
           new vm.Script(h.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
           NODE
