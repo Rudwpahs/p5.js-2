@@ -99,6 +99,26 @@ jobs:
           fs.writeFileSync('docs/index.html',next);
           console.log('PASS: exact V126 SHA256, 300 s decoded, unchanged 115 cues, stage syntax');
           NODE
+      - name: Fetch V127/V128 rehearsal preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --max-time 90 https://intro.floot.app/_cdn/static/306-Stage-Vol1-V127.mp3 -o docs/306_Performance_V127.mp3
+          curl -fsSL --retry 3 --max-time 90 https://intro.floot.app/_cdn/static/306-Stage-Vol2-V128.mp3 -o docs/306_Stage_Mix_Vol2_V128.mp3
+          echo 'ac3ac55a8b09cbcd4c6a21e455e43bb34b1dcc85dbcef5f95678a6ec2677c3de  docs/306_Performance_V127.mp3' | sha256sum -c -
+          echo '4a58521e14a19ca496fff8a4e9ab5bd44fbb3d4b88a2cf7bad20e27c04db01c5  docs/306_Stage_Mix_Vol2_V128.mp3' | sha256sum -c -
+          for f in docs/306_Performance_V127.mp3 docs/306_Stage_Mix_Vol2_V128.mp3; do
+            ffmpeg -hide_banner -loglevel error -i "$f" -f s16le -ac 2 -ar 48000 - | wc -c | grep -qx 57600000
+          done
+          node - <<'NODE'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert');
+          const h=fs.readFileSync('docs/preview-v128.html','utf8');
+          const data=JSON.parse(h.match(/<script id="cue-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+          assert(data.length===116);
+          assert(data.every((q,i)=>q.end>q.start&&q.end<=300&&(!i||q.start>=data[i-1].end)));
+          assert(data.some(q=>q.phrase===116&&Math.abs(q.start-201.193)<.002));
+          new vm.Script(h.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
+          NODE
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
