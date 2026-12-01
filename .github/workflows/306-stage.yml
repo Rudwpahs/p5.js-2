@@ -70,21 +70,21 @@ jobs:
             url="$(curl -fsSL --retry 12 --retry-all-errors --retry-delay 10 --max-time 20 "https://intro.floot.app/_api/audio?id=$id" | jq -er '.url')"
             curl -fsSL --retry 2 --max-time 90 "$url" -o "$path"
           }
-          fetch_master e2b9e9a4-9f9d-4d3d-8adb-8b5ca8cf3fff-306-Stage-Vol1-V123.mp3 docs/306_Performance_V123.mp3
-          fetch_master 07d5c805-6efe-44da-9aba-aa02ddad754a-306-Stage-Vol2-V124.mp3 docs/306_Stage_Mix_Vol2_V124.mp3
-          echo '2bda2fcc6136c7eaef0c9ea9ebec9f60394ee48d89bf2cb3f31b29010b100963  docs/306_Performance_V123.mp3' | sha256sum -c -
-          echo '500972bb1a00e6526acd3222fd331a573214bf0269305c342465e29d8d0783ac  docs/306_Stage_Mix_Vol2_V124.mp3' | sha256sum -c -
-          ffmpeg -hide_banner -loglevel error -i docs/306_Performance_V123.mp3 -f s16le -ac 2 -ar 48000 /tmp/v123-check.raw
-          test "$(wc -c </tmp/v123-check.raw)" -eq 57600000
+          fetch_master e2b9e9a4-9f9d-4d3d-8adb-8b5ca8cf3fff-306-Stage-Vol1-V123.mp3 docs/306_Performance_V125.mp3
+          fetch_master 07d5c805-6efe-44da-9aba-aa02ddad754a-306-Stage-Vol2-V124.mp3 docs/306_Stage_Mix_Vol2_V126.mp3
+          echo '06aef11aac0dc100dd505c3ab4f40b5b07dfc165dcb591dd7869cb11ce4ab0f3  docs/306_Performance_V125.mp3' | sha256sum -c -
+          echo 'f6146c906c9e477a5f3dedfda3f212f0e3c2108f692087db9ef847ba74d4ea5d  docs/306_Stage_Mix_Vol2_V126.mp3' | sha256sum -c -
+          ffmpeg -hide_banner -loglevel error -i docs/306_Performance_V125.mp3 -f s16le -ac 2 -ar 48000 /tmp/v125-check.raw
+          test "$(wc -c </tmp/v125-check.raw)" -eq 57600000
           rm -f docs/performance.mp3 docs/performance-v115.mp3
-      - name: Verify exact V124 master and activate Vol.2
+      - name: Verify exact V126 master and activate Vol.2
         shell: bash
         run: |
-          echo '500972bb1a00e6526acd3222fd331a573214bf0269305c342465e29d8d0783ac  docs/306_Stage_Mix_Vol2_V124.mp3' | sha256sum -c -
-          ffmpeg -hide_banner -loglevel error -i docs/306_Stage_Mix_Vol2_V124.mp3 -f s16le -ac 2 -ar 48000 /tmp/v124-check.raw
-          test "$(wc -c </tmp/v124-check.raw)" -eq 57600000
-          if test -f docs/306_Performance_V123.mp3; then
-            echo '2bda2fcc6136c7eaef0c9ea9ebec9f60394ee48d89bf2cb3f31b29010b100963  docs/306_Performance_V123.mp3' | sha256sum -c -
+          echo 'f6146c906c9e477a5f3dedfda3f212f0e3c2108f692087db9ef847ba74d4ea5d  docs/306_Stage_Mix_Vol2_V126.mp3' | sha256sum -c -
+          ffmpeg -hide_banner -loglevel error -i docs/306_Stage_Mix_Vol2_V126.mp3 -f s16le -ac 2 -ar 48000 /tmp/v126-check.raw
+          test "$(wc -c </tmp/v126-check.raw)" -eq 57600000
+          if test -f docs/306_Performance_V125.mp3; then
+            echo '06aef11aac0dc100dd505c3ab4f40b5b07dfc165dcb591dd7869cb11ce4ab0f3  docs/306_Performance_V125.mp3' | sha256sum -c -
           fi
           node - <<'NODE'
           const fs=require('fs'), vm=require('vm'), assert=require('assert');
@@ -93,11 +93,11 @@ jobs:
           const extract=h=>h.match(/<script id="cue-data" type="application\/json">([\s\S]*?)<\/script>/)[1];
           assert.strictEqual(extract(next),extract(before));
           assert(next.includes('DURATION=300.000')&&next.includes('data-jump="13.02"')&&next.includes('data-jump="36"')&&next.includes('data-jump="108"'));
-          assert(next.includes('draw();selectMix("v124");')&&next.includes('id="mixSelect"')&&next.includes('./306_Performance_V123.mp3')&&next.includes('./306_Stage_Mix_Vol2_V124.mp3'));
-          if(fs.existsSync('docs/306_Performance_V123.mp3')) next=next.replace('<!-- VOL1_LINK -->',' <a href="./306_Performance_V123.mp3" download="306-Vol1-V123.mp3">Vol.1 다운로드</a>');
+          assert(next.includes('draw();selectMix("v126");')&&next.includes('id="mixSelect"')&&next.includes('./306_Performance_V125.mp3')&&next.includes('./306_Stage_Mix_Vol2_V126.mp3'));
+          if(fs.existsSync('docs/306_Performance_V125.mp3')) next=next.replace('<!-- VOL1_LINK -->',' <a href="./306_Performance_V125.mp3" download="306-Vol1-V125.mp3">Vol.1 다운로드</a>');
           new vm.Script(next.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
           fs.writeFileSync('docs/index.html',next);
-          console.log('PASS: exact V124 SHA256, 300 s decoded, unchanged 115 cues, stage syntax');
+          console.log('PASS: exact V126 SHA256, 300 s decoded, unchanged 115 cues, stage syntax');
           NODE
       - uses: actions/upload-pages-artifact@v3
         with:
