@@ -24,33 +24,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Fetch final V135/V136 masters
+      - name: Fetch final V137/V138 masters
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --retry 2 --connect-timeout 10 --max-time 45 https://intro.floot.app/_cdn/static/306-Stage-Vol1-V135.mp3 -o docs/306_Performance_V135.mp3
-          curl -fsSL --retry 2 --connect-timeout 10 --max-time 45 https://intro.floot.app/_cdn/static/306-Stage-Vol2-V136.mp3 -o docs/306_Stage_Mix_Vol2_V136.mp3
-          echo 'f575fbb5e91e6231429453858042d1c4f672d4fa5a3b768e302731781bca5d59  docs/306_Performance_V135.mp3' | sha256sum -c -
-          echo 'f0ea98d45b503bf8e3d74be877142b2517dd816b02492232455b1fb39b320ece  docs/306_Stage_Mix_Vol2_V136.mp3' | sha256sum -c -
-          # SHA-256 pins the exact masters previously decoded to 284.184979 seconds.
+          curl -fsSL --retry 2 --connect-timeout 10 --max-time 45 https://intro.floot.app/_cdn/static/306-Stage-Vol1-V137.mp3 -o docs/306_Performance_V137.mp3
+          curl -fsSL --retry 2 --connect-timeout 10 --max-time 45 https://intro.floot.app/_cdn/static/306-Stage-Vol2-V138.mp3 -o docs/306_Stage_Mix_Vol2_V138.mp3
+          echo '326f6930ef3e8dd64c1e5f001e6922edd23f045cfce82c3852e82bbc7af320c3  docs/306_Performance_V137.mp3' | sha256sum -c -
+          echo '599743f918fddb9f10d9a862fd031d07bc7f272f3d91b8385050959e9219f6cc  docs/306_Stage_Mix_Vol2_V138.mp3' | sha256sum -c -
+          # SHA-256 pins the exact masters previously decoded to 292.88 seconds.
           # No package installation or repeat decoding required for identical bytes.
           node - <<'NODE'
           const fs=require('fs'),vm=require('vm'),assert=require('assert');
           const h=fs.readFileSync('docs/index.html','utf8');
           assert.strictEqual(h,fs.readFileSync('stage/index-v124.html','utf8'));
-          assert(h.includes('draw();selectMix("v136");')&&h.includes('DURATION=284.185'));
+          assert(h.includes('draw();selectMix("v138");')&&h.includes('DURATION=292.880'));
           const data=JSON.parse(h.match(/<script id="cue-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
           assert(data.length===115);
-          assert(data.every((q,i)=>q.end>q.start&&q.end<=284.185&&(!i||q.start>=data[i-1].end)));
+          assert(data.every((q,i)=>q.end>q.start&&q.end<=292.880&&(!i||q.start>=data[i-1].end)));
           assert(!data.some(q=>q.phrase===116));
-          assert(Math.abs(data[0].start-26.441)<.002);
-          assert(h.includes('data-jump="20.184"')&&h.includes('data-jump="92.184"'));
+          assert(Math.abs(data[0].start-35.137)<.002);
+          assert(h.includes('data-jump="28.88"')&&h.includes('data-jump="100.88"'));
           const expectedPart=n=>n>=36&&n<=39?'unassigned':(n>=50&&n<=63||n>=83&&n<=90)?'male':(n>=64&&n<=77||n>=91&&n<=104)?'female':'all';
           assert(data.every((q,i)=>q.part===expectedPart(i+1)));
           new vm.Script(h.match(/<script>\s*([\s\S]*?)<\/script>/)[1]);
           NODE
       - name: Remove obsolete preview pages from deployment
-        run: rm -f docs/preview-v128.html docs/preview-v132.html docs/preview-v134.html docs/performance.mp3 docs/performance-v115.mp3 docs/306_Performance_V125.mp3 docs/306_Stage_Mix_Vol2_V126.mp3 docs/306_Performance_V133.mp3 docs/306_Stage_Mix_Vol2_V134.mp3
+        run: rm -f docs/preview-v128.html docs/preview-v132.html docs/preview-v134.html docs/performance.mp3 docs/performance-v115.mp3 docs/306_Performance_V125.mp3 docs/306_Stage_Mix_Vol2_V126.mp3 docs/306_Performance_V133.mp3 docs/306_Stage_Mix_Vol2_V134.mp3 docs/306_Performance_V135.mp3 docs/306_Stage_Mix_Vol2_V136.mp3
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
