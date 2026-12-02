@@ -17,29 +17,23 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Install audio tools
-        run: |
-          if ! command -v ffmpeg >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq ffmpeg
-          fi
       - name: Fetch final V133/V134 masters
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 --max-time 90 https://intro.floot.app/_cdn/static/306-Stage-Vol1-V133.mp3 -o docs/306_Performance_V133.mp3
-          curl -fsSL --retry 3 --max-time 90 https://intro.floot.app/_cdn/static/306-Stage-Vol2-V134.mp3 -o docs/306_Stage_Mix_Vol2_V134.mp3
+          curl -fsSL --retry 2 --connect-timeout 10 --max-time 45 https://intro.floot.app/_cdn/static/306-Stage-Vol1-V133.mp3 -o docs/306_Performance_V133.mp3
+          curl -fsSL --retry 2 --connect-timeout 10 --max-time 45 https://intro.floot.app/_cdn/static/306-Stage-Vol2-V134.mp3 -o docs/306_Stage_Mix_Vol2_V134.mp3
           echo '6a0455512f99f1e0f03163830049689cee601d595fed69d918cd294cd189f1a3  docs/306_Performance_V133.mp3' | sha256sum -c -
           echo '378f01ccdfcf906482e254b1c051bcebee650f2dad6380a0bacaba7df9c9b5fc  docs/306_Stage_Mix_Vol2_V134.mp3' | sha256sum -c -
-          for f in docs/306_Performance_V133.mp3 docs/306_Stage_Mix_Vol2_V134.mp3; do
-            ffmpeg -hide_banner -loglevel error -i "$f" -f s16le -ac 2 -ar 48000 - | wc -c | grep -qx 56502600
-          done
+          # SHA-256 pins the exact masters previously decoded to 294.284375 seconds.
+          # No package installation or repeat decoding required for identical bytes.
           node - <<'NODE'
           const fs=require('fs'),vm=require('vm'),assert=require('assert');
           const h=fs.readFileSync('docs/index.html','utf8');
